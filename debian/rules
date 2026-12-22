@@ -10,6 +10,20 @@ export CXXFLAGS := $(shell dpkg-buildflags --get CXXFLAGS) -fno-lto
 export CPPFLAGS := $(shell dpkg-buildflags --get CPPFLAGS)
 export LDFLAGS  := $(shell dpkg-buildflags --get LDFLAGS) -fno-lto
 
+# The library is called libmarinholab_solver_qpoases.so.YY.MM, but its package
+# always has the same name. So the first version of a month takes away the file
+# that the packages from earlier months need. These versions make apt upgrade
+# them together, or not at all:
+# - Packages built with this version need one of the same month (dh_makeshlibs).
+# - This version does not work with packages from earlier months, which do not
+#   say so themselves (Breaks in debian/control).
+VERSION    := $(shell dpkg-parsechangelog --show-field Version)
+YEAR       := $(word 1,$(subst ., ,$(VERSION)))
+MONTH      := $(word 2,$(subst ., ,$(VERSION)))
+THIS_MONTH := $(YEAR).$(MONTH)~
+# 26.13~ after 26.12: higher than all versions of December, lower than 27.01.
+NEXT_MONTH := $(YEAR).$(shell expr $(MONTH) + 1)~
+
 %:
 	dh $@ --buildsystem=cmake
 
@@ -19,3 +33,9 @@ override_dh_auto_configure:
 		-DCMAKE_CXX_FLAGS_RELEASE="-O3 -DNDEBUG" \
 		-DCMAKE_INSTALL_PREFIX=/usr \
 		-DBUILD_EXAMPLES=OFF
+
+override_dh_makeshlibs:
+	dh_makeshlibs -V "libmarinholab-solver-qpoases (>= $(VERSION)), libmarinholab-solver-qpoases (<< $(NEXT_MONTH))"
+
+override_dh_gencontrol:
+	dh_gencontrol -- -V"sas:ThisMonth=$(THIS_MONTH)"

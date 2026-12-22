@@ -14,6 +14,9 @@ Package: libmarinholab-solver-qpoases
 Architecture: any
 Multi-Arch: same
 Depends: ${shlibs:Depends}, ${misc:Depends}
+# The package that was published before it limited the version of this library
+# itself, see debian/rules. New packages do not belong here.
+Breaks: ros-jazzy-sas-robot-kinematics-constrained-multiarm (<< ${sas:ThisMonth})
 Description: C++ qpOASES active-set solver wrapper (marinholab)
  The marinholab-solvers-qpoases C++ package provides the ROS-independent
  C++ part of the solver-qpoases project: the marinholab::solvers::qpoases
