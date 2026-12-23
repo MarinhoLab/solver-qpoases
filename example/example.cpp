@@ -8,7 +8,7 @@
  *
  *     cmake -B build -GNinja -DBUILD_EXAMPLES=ON
  *     cmake --build build
- *     ./build/example/example_qpoases
+ *     ./build/example_qpoases
  */
 #include <iostream>
 

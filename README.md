@@ -74,7 +74,7 @@ s.t.    A x <= b
 ```
 
 Once a problem has been solved once, subsequent solves on the same `Solver`
-instance are *warm-started* by default (`Configuration.use_hotstart = True`),
+instance are *warm-started* by default (the option `use_hotstart`),
 which is the main performance benefit of qpOASES for repeated, related QPs.
 
 ## Quickstart
