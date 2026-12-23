@@ -65,6 +65,18 @@ jobs:
           auditwheel repair --plat auto -w dist/ dist/*-linux_*.whl
           rm -f dist/*-linux_*.whl
           ls -lah dist
+      # Install the wheel into an empty environment, as a user does: the import fails if the wheel needs a
+      # package that it does not declare. pytest is only installed after that.
+      - name: Test the wheel
+        shell: bash
+        run: |
+          python -m venv smoke
+          if [ "$RUNNER_OS" = "Windows" ]; then PY=smoke/Scripts/python; else PY=smoke/bin/python; fi
+          $PY -m pip install dist/*.whl
+          cd "$RUNNER_TEMP"
+          "$GITHUB_WORKSPACE/$PY" -c "import marinholab.solvers.qpoases"
+          "$GITHUB_WORKSPACE/$PY" -m pip install pytest
+          "$GITHUB_WORKSPACE/$PY" -m pytest -v -rs "$GITHUB_WORKSPACE/tests"
       - name: Upload
         uses: actions/upload-artifact@v7
         with:
