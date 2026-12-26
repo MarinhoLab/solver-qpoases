@@ -13,8 +13,10 @@
 int main()
 {
     std::atomic<int> failures{0};
+    constexpr int THREADS = 4;
     std::vector<std::thread> threads;
-    for (int t = 0; t < 4; ++t)
+    threads.reserve(THREADS);
+    for (int t = 0; t < THREADS; ++t)
         threads.emplace_back([&failures, t]
         {
             const Eigen::MatrixXd H = Eigen::MatrixXd::Identity(2, 2);
@@ -32,12 +34,17 @@ int main()
                     ++failures;
 
                 // x0 <= -1 and x0 = 0 can't both hold. qpOASES reports it through its message handler
+                bool rejected = false;
                 try
                 {
                     solver.solve_quadratic_program(H, f, A, Eigen::VectorXd::Constant(1, -1.0), A, Eigen::VectorXd::Zero(1));
-                    ++failures;
                 }
-                catch (const std::exception&) {}
+                catch (const std::exception&)
+                {
+                    rejected = true;
+                }
+                if (!rejected)
+                    ++failures;
             }
         });
     for (auto& thread : threads)

@@ -97,6 +97,17 @@ g++ -std=c++23 -g -fsanitize=thread tests/test_threads.cpp -Iinclude -IqpOASES/i
 ./build_tsan/test_threads
 ```
 
+## clang-tidy
+
+`.clang-tidy` has the rules of sas_devel. clang-tidy 18 must report nothing for
+the C++ files here (not for `qpOASES/` and `pybind11/`). On Linux, from the root:
+
+```console
+clang-tidy-18 --quiet src/*.cpp example/example.cpp docker/consumer/main.cpp tests/test_threads.cpp -- \
+    -std=c++23 -Iinclude -isystem qpOASES/include -isystem pybind11/include \
+    -isystem /usr/include/eigen3 $(python3-config --includes)
+```
+
 ## The fork of qpOASES
 
 The submodule is the `master` of [MarinhoLab/qpOASES](https://github.com/MarinhoLab/qpOASES):

@@ -34,7 +34,7 @@ int main()
     //             Aeq x = beq
     //
     //    H = I, f = [-1, -1], x0 <= 0.2, plus one trivially-satisfied equality.
-    Eigen::MatrixXd H = Eigen::MatrixXd::Identity(2, 2);
+    const Eigen::MatrixXd H = Eigen::MatrixXd::Identity(2, 2);
     Eigen::VectorXd f(2);
     f << -1.0, -1.0;
 
@@ -43,8 +43,8 @@ int main()
     Eigen::VectorXd b(1);
     b << 0.2;
 
-    Eigen::MatrixXd Aeq = Eigen::MatrixXd::Zero(1, 2);
-    Eigen::VectorXd beq = Eigen::VectorXd::Zero(1);
+    const Eigen::MatrixXd Aeq = Eigen::MatrixXd::Zero(1, 2);
+    const Eigen::VectorXd beq = Eigen::VectorXd::Zero(1);
 
     // 3. Solve. The Solver keeps the underlying qpOASES problem, so repeated
     //    calls on the same instance are warm-started by default

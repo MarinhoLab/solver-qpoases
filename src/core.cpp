@@ -19,10 +19,12 @@ free of qpOASES enum types. `set()` also accepts Python enum members (e.g. a
 
 #include <marinholab/solvers/qpoases.h>
 
-#define STRINGIFY(x) #x
-#define MACRO_STRINGIFY(x) STRINGIFY(x)
+// Only the preprocessor can turn a macro into a string.
+#define STRINGIFY(x) #x                      // NOLINT(cppcoreguidelines-macro-usage)
+#define MACRO_STRINGIFY(x) STRINGIFY(x)      // NOLINT(cppcoreguidelines-macro-usage)
 
 namespace py = pybind11;
+// NOLINTNEXTLINE(google-build-using-namespace)
 using namespace marinholab::solvers::qpoases;
 
 namespace

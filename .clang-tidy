@@ -1,0 +1,36 @@
+# The rules of sas_devel, for clang-tidy 18. See "clang-tidy" in AGENTS.md.
+# The last two exemptions are this project's own: the public header must work with C++17, and a method that
+# becomes static breaks the programs that are built already.
+
+Checks: >
+  bugprone-*,
+  performance-*,
+  modernize-*,
+  readability-*,
+  cppcoreguidelines-*,
+  misc-*,
+  google-build-using-namespace,
+  -bugprone-exception-escape,
+  -modernize-use-trailing-return-type,
+  -modernize-avoid-c-arrays,
+  -readability-identifier-length,
+  -readability-magic-numbers,
+  -readability-implicit-bool-conversion,
+  -readability-named-parameter,
+  -readability-braces-around-statements,
+  -readability-function-cognitive-complexity,
+  -readability-uppercase-literal-suffix,
+  -cppcoreguidelines-avoid-magic-numbers,
+  -cppcoreguidelines-owning-memory,
+  -cppcoreguidelines-pro-bounds-pointer-arithmetic,
+  -cppcoreguidelines-pro-bounds-array-to-pointer-decay,
+  -cppcoreguidelines-pro-type-reinterpret-cast,
+  -cppcoreguidelines-pro-type-vararg,
+  -cppcoreguidelines-special-member-functions,
+  -misc-include-cleaner,
+  -misc-non-private-member-variables-in-classes,
+  -misc-use-anonymous-namespace,
+  -modernize-use-constraints,
+  -readability-convert-member-functions-to-static
+
+HeaderFilterRegex: 'marinholab/solvers/'

@@ -4,6 +4,7 @@ Originally by Murilo M. Marinho
 */
 #include <algorithm>
 #include <cctype>
+#include <cstdint>
 #include <cstdlib>
 #include <stdexcept>
 #include <variant>
@@ -12,22 +13,17 @@ Originally by Murilo M. Marinho
 
 #include <qpOASES.hpp>
 
+// NOLINTNEXTLINE(google-build-using-namespace)
 using namespace qpOASES;
 
-namespace marinholab
-{
-
-namespace solvers
-{
-
-namespace qpoases
+namespace marinholab::solvers::qpoases
 {
 
 // ---------------------------------------------------------------------------
 // Option metadata
 // ---------------------------------------------------------------------------
 
-enum class OptionKind
+enum class OptionKind : std::uint8_t
 {
     Boolean,
     Integer,
@@ -269,7 +265,7 @@ inline OptionValue normalize(const std::string& key, const OptionValue& value)
 inline const std::map<std::string, OptionValue>& default_values()
 {
     static const std::map<std::string, OptionValue> defaults = [] {
-        Options options;  // default-constructed = setToDefault()
+        const Options options;  // default-constructed = setToDefault()
         const auto boolean = [](BooleanType value) { return value == BT_TRUE; };
         const auto integer = [](int_t value) { return static_cast<long long>(value); };
         const auto real = [](real_t value) { return static_cast<double>(value); };
@@ -392,16 +388,14 @@ std::map<std::string, OptionValue> Configuration::defaults() const
 struct Solver::Impl
 {
     /** @brief True until the first solve has initialised the problem. */
-    bool qpoases_solve_first_time_;
+    bool qpoases_solve_first_time_{true};
     /** @brief The underlying qpOASES problem. */
     qpOASES::SQProblem qpoases_problem_;
     /** @brief Active configuration, copied at construction. */
     Configuration configuration_;
 
     Impl(const Configuration& configuration)
-        : qpoases_solve_first_time_(true)
-        , qpoases_problem_()
-        , configuration_(configuration)
+        : configuration_(configuration)
     {
     }
 };
@@ -426,7 +420,7 @@ Solver::~Solver() = default;
 
 std::vector<double> to_std_vector_double(const Eigen::VectorXd& vectorxd)
 {
-    return std::vector<double>(vectorxd.data(), vectorxd.data() + vectorxd.rows() * vectorxd.cols());
+    return {vectorxd.data(), vectorxd.data() + vectorxd.size()};
 }
 
 Eigen::VectorXd from_std_vector_double(const std::vector<double>& std_vector_double)
@@ -519,12 +513,9 @@ inline void evaluate_problem_return_value(returnValue problem_return_value)
     {
         if(problem_return_value == RET_MAX_NWSR_REACHED)
             throw std::runtime_error("Solver::solve_quadratic_program(): Maximum number of working set recalculations reached. Consider increasing the 'maximum_working_set_recalculations' option in the configuration.");
-        else if(problem_return_value == RET_INIT_FAILED)
+        if(problem_return_value == RET_INIT_FAILED)
             throw std::runtime_error("Solver::solve_quadratic_program(): Initialization failed. Check if the problem is well defined and if the parameters are valid.");
-        else
-        {
-            throw std::runtime_error("Solver::solve_quadratic_program(): Unable to solve quadratic program. qpOASES returned error code: " + std::to_string(problem_return_value) + std::string(" ") + std::to_string(getSimpleStatus(problem_return_value)));
-        }
+        throw std::runtime_error("Solver::solve_quadratic_program(): Unable to solve quadratic program. qpOASES returned error code: " + std::to_string(problem_return_value) + std::string(" ") + std::to_string(getSimpleStatus(problem_return_value)));
     }
 }
 
@@ -683,8 +674,4 @@ Eigen::MatrixXd Solver::test_matrixxd(const Eigen::MatrixXd& m)
     return m;
 }
 
-} // namespace qpoases
-
-} // namespace solvers
-
-} // namespace marinholab
+} // namespace marinholab::solvers::qpoases
