@@ -431,11 +431,7 @@ std::vector<double> to_std_vector_double(const Eigen::VectorXd& vectorxd)
 
 Eigen::VectorXd from_std_vector_double(const std::vector<double>& std_vector_double)
 {
-    // Map requires a non-const pointer; we only read through it (the VectorXd
-    // copy is made before the map is used), so const_cast is safe.
-    double* ptr = const_cast<double*>(std_vector_double.data());
-    Eigen::Map<Eigen::VectorXd> vec(ptr, std_vector_double.size());
-    return vec;
+    return Eigen::Map<const Eigen::VectorXd>(std_vector_double.data(), static_cast<Eigen::Index>(std_vector_double.size()));
 }
 
 namespace detail
@@ -536,12 +532,14 @@ inline void evaluate_problem_return_value(returnValue problem_return_value)
 
 Eigen::VectorXd Solver::solve_quadratic_program(const Eigen::MatrixXd& H, const Eigen::VectorXd& f, const Eigen::MatrixXd& A, const Eigen::VectorXd& b, const Eigen::MatrixXd& Aeq, const Eigen::VectorXd& beq)
 {
-    const int PROBLEM_SIZE = H.rows();
-    const int INEQUALITY_CONSTRAINT_SIZE = b.size();
-    const int EQUALITY_CONSTRAINT_SIZE = beq.size();
+    const int PROBLEM_SIZE = static_cast<int>(H.rows());
+    const int INEQUALITY_CONSTRAINT_SIZE = static_cast<int>(b.size());
+    const int EQUALITY_CONSTRAINT_SIZE = static_cast<int>(beq.size());
 
     ///Check sizes
     //Objective function
+    if(H.size()==0)
+        throw std::runtime_error("Solver::solve_quadratic_program(): H must not be empty.");
     if(H.rows()!=H.cols())
         throw std::runtime_error("Solver::solve_quadratic_program(): H must be symmetric. H.rows()="+std::to_string(H.rows())+" but H.cols()="+std::to_string(H.cols())+".");
     if(f.size()!=H.rows())
@@ -551,9 +549,14 @@ Eigen::VectorXd Solver::solve_quadratic_program(const Eigen::MatrixXd& H, const 
     if(b.size()!=A.rows())
         throw std::runtime_error("Solver::solve_quadratic_program(): size of b="+std::to_string(b.size())+" should be compatible with rows of A="+std::to_string(A.rows())+".");
 
+    if(A.rows()!=0 && A.cols()!=H.cols())
+        throw std::runtime_error("Solver::solve_quadratic_program(): A must have one column for each decision variable. H.cols()="+std::to_string(H.cols())+" but A.cols()="+std::to_string(A.cols())+".");
+
     //Equality constraints
     if(beq.size()!=Aeq.rows())
         throw std::runtime_error("Solver::solve_quadratic_program(): size of beq="+std::to_string(beq.size())+" should be compatible with rows of Aeq="+std::to_string(Aeq.rows())+".");
+    if(Aeq.rows()!=0 && Aeq.cols()!=H.cols())
+        throw std::runtime_error("Solver::solve_quadratic_program(): Aeq must have one column for each decision variable. H.cols()="+std::to_string(H.cols())+" but Aeq.cols()="+std::to_string(Aeq.cols())+".");
 
     //Append equality constraints to inequality constraints
     Eigen::MatrixXd A_extended = A;
@@ -578,10 +581,10 @@ Eigen::VectorXd Solver::solve_quadratic_program(const Eigen::MatrixXd& H, const 
     }
 
     std::vector<double> H_std_vec(H.data(), H.data() + H.rows() * H.cols());
-    real_t* H_vec = &H_std_vec[0];
+    real_t* H_vec = H_std_vec.data();
 
     auto g_std_vec = to_std_vector_double(f);
-    real_t* g_vec = &g_std_vec[0];
+    real_t* g_vec = g_std_vec.data();
 
     real_t* A_vec = nullptr;   // Default for unconstrained cases
     real_t* ubA_vec = nullptr; // Default for unconstrained cases
@@ -595,15 +598,15 @@ Eigen::VectorXd Solver::solve_quadratic_program(const Eigen::MatrixXd& H, const 
         // For constrained cases, we update A_vec and ubA_vec accordingly
         Eigen::MatrixXd AT = A_extended.transpose();
         A_std_vec = std::vector<double>(AT.data(), AT.data() + AT.rows() * AT.cols());
-        A_vec = &A_std_vec[0];
+        A_vec = A_std_vec.data();
 
         ub_std_vec = to_std_vector_double(ub_extended);
-        ubA_vec = &ub_std_vec[0];
+        ubA_vec = ub_std_vec.data();
 
         if(lb_extended.size() > 0)
         {
             lb_std_vec = to_std_vector_double(lb_extended);
-            lbA_vec = &lb_std_vec[0];
+            lbA_vec = lb_std_vec.data();
         }
     }
 
@@ -640,11 +643,9 @@ Eigen::VectorXd Solver::solve_quadratic_program(const Eigen::MatrixXd& H, const 
     {
         auto maximum_working_set_recalculations_local = detail::maximum_working_set_recalculations_from(configuration); //qpOASES changes the value, so we make a local copy
 
-        returnValue problem_return_value;
-        if(detail::use_hotstart_from(configuration))
-            problem_return_value = problem.hotstart(H_vec,g_vec,A_vec,lb_vec.data(),ub_vec.data(),lbA_vec,ubA_vec,maximum_working_set_recalculations_local);
-        else
-            problem_return_value = problem.init(H_vec,g_vec,A_vec,lb_vec.data(),ub_vec.data(),lbA_vec,ubA_vec,maximum_working_set_recalculations_local);
+        const returnValue problem_return_value = detail::use_hotstart_from(configuration)
+            ? problem.hotstart(H_vec,g_vec,A_vec,lb_vec.data(),ub_vec.data(),lbA_vec,ubA_vec,maximum_working_set_recalculations_local)
+            : problem.init(H_vec,g_vec,A_vec,lb_vec.data(),ub_vec.data(),lbA_vec,ubA_vec,maximum_working_set_recalculations_local);
         detail::evaluate_problem_return_value(problem_return_value);
     }
 
@@ -666,7 +667,7 @@ Eigen::VectorXd Solver::get_active_set()
         return Eigen::VectorXd(0);
 
     std::vector<double> active_set_std(NC, 0.0);
-    detail::evaluate_problem_return_value(impl_->qpoases_problem_.getWorkingSetConstraints(&active_set_std[0]));
+    detail::evaluate_problem_return_value(impl_->qpoases_problem_.getWorkingSetConstraints(active_set_std.data()));
 
     return from_std_vector_double(active_set_std);
 }

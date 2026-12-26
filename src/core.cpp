@@ -63,7 +63,7 @@ OptionValue to_option_value(py::handle value)
 
     throw py::type_error(
         "Option value must be a bool, an int, a float, a string, or an enum member; "
-        "got " + py::str(value.get_type()).cast<std::string>());
+        "got " + py::str(py::type::handle_of(value)).cast<std::string>());
 }
 
 } // namespace
