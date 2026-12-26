@@ -10,6 +10,10 @@ License: LGPL-2.1+
 Files: qpOASES/*
 Copyright: 2007-2017 Hans Joachim Ferreau, Andreas Potschka,
  Christian Kirches et al.
+Comment: From https://github.com/MarinhoLab/qpOASES, a fork of
+ https://github.com/coin-or/qpOASES. Changed by MarinhoLab on 2026-12-26: each
+ thread has its own global message handler, and a copy of a Flipper takes over
+ the size.
 License: LGPL-2.1+
 
 License: LGPL-2.1+

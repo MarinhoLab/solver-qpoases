@@ -22,7 +22,7 @@ namespace qpoases = marinholab::solvers::qpoases;
 namespace
 {
 
-int failures = 0;
+int failures = 0; // NOLINT(cppcoreguidelines-avoid-non-const-global-variables)
 
 void check(const std::string& what, const Eigen::VectorXd& got, const std::vector<double>& expected, const double tolerance = 1e-6)
 {
@@ -57,15 +57,15 @@ void inequality_constraint()
     config.set("terminationTolerance", 1.0e-9);
     qpoases::Solver solver(config);
 
-    Eigen::MatrixXd H = Eigen::MatrixXd::Identity(2, 2);
+    const Eigen::MatrixXd H = Eigen::MatrixXd::Identity(2, 2);
     Eigen::VectorXd f(2);
     f << -1.0, -1.0;
     Eigen::MatrixXd A(1, 2);
     A << 1.0, 0.0;
     Eigen::VectorXd b(1);
     b << 0.2;
-    Eigen::MatrixXd Aeq = Eigen::MatrixXd::Zero(1, 2);
-    Eigen::VectorXd beq = Eigen::VectorXd::Zero(1);
+    const Eigen::MatrixXd Aeq = Eigen::MatrixXd::Zero(1, 2);
+    const Eigen::VectorXd beq = Eigen::VectorXd::Zero(1);
 
     check("inequality-constrained x", solver.solve_quadratic_program(H, f, A, b, Aeq, beq), {0.2, 1.0});
     // Row 0 (x0 <= 0.2) is active at its upper bound, the trivial equality is not.
@@ -81,11 +81,11 @@ void unconstrained()
 {
     qpoases::Solver solver;
 
-    Eigen::MatrixXd H = Eigen::MatrixXd::Identity(2, 2);
+    const Eigen::MatrixXd H = Eigen::MatrixXd::Identity(2, 2);
     Eigen::VectorXd f(2);
     f << -1.0, -1.0;
-    Eigen::MatrixXd none = Eigen::MatrixXd::Zero(1, 2);
-    Eigen::VectorXd zero = Eigen::VectorXd::Zero(1);
+    const Eigen::MatrixXd none = Eigen::MatrixXd::Zero(1, 2);
+    const Eigen::VectorXd zero = Eigen::VectorXd::Zero(1);
 
     check("unconstrained x", solver.solve_quadratic_program(H, f, none, zero, none, zero), {1.0, 1.0});
 }
@@ -95,15 +95,15 @@ void equality_constraint()
 {
     qpoases::Solver solver;
 
-    Eigen::MatrixXd H = Eigen::MatrixXd::Identity(2, 2);
+    const Eigen::MatrixXd H = Eigen::MatrixXd::Identity(2, 2);
     Eigen::VectorXd f(2);
     f << -1.0, -1.0;
     Eigen::MatrixXd Aeq(1, 2);
     Aeq << 1.0, 1.0;
     Eigen::VectorXd beq(1);
     beq << 1.0;
-    Eigen::MatrixXd none = Eigen::MatrixXd::Zero(1, 2);
-    Eigen::VectorXd zero = Eigen::VectorXd::Zero(1);
+    const Eigen::MatrixXd none = Eigen::MatrixXd::Zero(1, 2);
+    const Eigen::VectorXd zero = Eigen::VectorXd::Zero(1);
 
     check("equality-constrained x", solver.solve_quadratic_program(H, f, none, zero, Aeq, beq), {0.5, 0.5});
 }
@@ -124,9 +124,9 @@ void semidefinite()
     f << -2.0, 0.5;
     Eigen::MatrixXd A(4, 2);
     A << -Eigen::MatrixXd::Identity(2, 2), Eigen::MatrixXd::Identity(2, 2);
-    Eigen::VectorXd b = Eigen::VectorXd::Ones(4);
-    Eigen::MatrixXd none = Eigen::MatrixXd::Zero(1, 2);
-    Eigen::VectorXd zero = Eigen::VectorXd::Zero(1);
+    const Eigen::VectorXd b = Eigen::VectorXd::Ones(4);
+    const Eigen::MatrixXd none = Eigen::MatrixXd::Zero(1, 2);
+    const Eigen::VectorXd zero = Eigen::VectorXd::Zero(1);
 
     check("semi-definite x", solver.solve_quadratic_program(H, f, A, b, none, zero), {1.0, -1.0});
 }
@@ -136,11 +136,11 @@ void warm_start()
 {
     qpoases::Solver solver;
 
-    Eigen::MatrixXd H = Eigen::MatrixXd::Identity(2, 2);
+    const Eigen::MatrixXd H = Eigen::MatrixXd::Identity(2, 2);
     Eigen::VectorXd f(2);
     f << -1.0, -1.0;
-    Eigen::MatrixXd none = Eigen::MatrixXd::Zero(1, 2);
-    Eigen::VectorXd zero = Eigen::VectorXd::Zero(1);
+    const Eigen::MatrixXd none = Eigen::MatrixXd::Zero(1, 2);
+    const Eigen::VectorXd zero = Eigen::VectorXd::Zero(1);
 
     for (int i = 0; i < 5; ++i)
     {

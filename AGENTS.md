@@ -23,7 +23,7 @@ src/core_function.cpp    C++ implementation (wraps qpOASES' QPSolver via pimpl);
 CMakeLists.txt           CMake build: `marinholab_qpoases` lib (shared by default), `_core` pybind11 module (`-DBUILD_PYTHON=ON`), optional C++ example (`-DBUILD_EXAMPLES=ON`). The vendored qpOASES is always built **static**, linked **PRIVATE** into `marinholab_qpoases`, and added `EXCLUDE_FROM_ALL` so its own install rules are skipped — consumers only link `marinholab::solvers::qpoases`; qpOASES' *headers* are installed by this project.
 example/example.cpp      standalone C++ usage example (target: `example_qpoases`)
 tests/test_solver.py     pytest tests for `Solver` (see "Tests")
-qpOASES/                 qpOASES (git submodule)
+qpOASES/                 our fork of qpOASES (git submodule, see "The fork of qpOASES")
 pybind11/                pybind11 (git submodule)
 setup.py                 PEP 517 build (CMake + pybind11)
 ```
@@ -83,6 +83,51 @@ before `qpoases_example`.
 `tests/test_solver.py` checks that one `Solver` instance gives the same
 answers as a fresh one when the number of variables or constraints changes
 between calls, with `use_hotstart` on and off.
+
+`tests/test_threads.cpp` solves in four threads at once, each with its own
+`Solver`. It is for ThreadSanitizer, which must report nothing, and isn't part
+of CI. On Linux, from the root:
+
+```console
+cmake -B build_tsan -DCMAKE_BUILD_TYPE=RelWithDebInfo -DCMAKE_CXX_FLAGS=-fsanitize=thread
+cmake --build build_tsan
+g++ -std=c++23 -g -fsanitize=thread tests/test_threads.cpp -Iinclude -IqpOASES/include \
+    -I/usr/include/eigen3 -Lbuild_tsan -lmarinholab_solver_qpoases \
+    -Wl,-rpath,build_tsan -pthread -o build_tsan/test_threads
+./build_tsan/test_threads
+```
+
+## clang-tidy
+
+`.clang-tidy` has the rules of sas_devel. clang-tidy 18 must report nothing for
+the C++ files here (not for `qpOASES/` and `pybind11/`). On Linux, from the root:
+
+```console
+clang-tidy-18 --quiet src/*.cpp example/example.cpp docker/consumer/main.cpp tests/test_threads.cpp -- \
+    -std=c++23 -Iinclude -isystem qpOASES/include -isystem pybind11/include \
+    -isystem /usr/include/eigen3 $(python3-config --includes)
+```
+
+## The fork of qpOASES
+
+The submodule is the `master` of [MarinhoLab/qpOASES](https://github.com/MarinhoLab/qpOASES):
+coin-or's `master` of 2026-11-06 (2a576ab), plus two fixes that it still needed
+on 2026-12-26:
+
+- All solvers of a program shared one message handler and wrote to it without a
+  lock ([issue 35](https://github.com/coin-or/qpOASES/issues/35)). Now each
+  thread has its own.
+- A solver assigned from one of another size read past the end of its memory.
+  `Solver` does this when the size of the problem changes. This is
+  [pull request 183](https://github.com/coin-or/qpOASES/pull/183).
+
+To update, merge coin-or's `master` into ours, and check whether it still needs
+our fixes. Never choose "Discard commits" in GitHub's "Sync fork", as that
+removes them. If coin-or has both, go back to their repository.
+
+qpOASES is LGPL 2.1. Keep the fork public and its notices in place, and write
+in each file that you change that you changed it, and when. Never delete a
+commit of the fork that this repository uses.
 
 ## Type checking (Pyright)
 

@@ -9,13 +9,7 @@
 
 #include <Eigen/Dense>
 
-namespace marinholab
-{
-
-namespace solvers
-{
-
-namespace qpoases
+namespace marinholab::solvers::qpoases
 {
 
 /**
@@ -109,7 +103,7 @@ public:
      *         it has not been set.
      * @throws std::invalid_argument if the key is unknown.
      */
-    OptionValue get(const std::string& key) const;
+    [[nodiscard]] OptionValue get(const std::string& key) const;
 
     /**
      * @brief Whether the option `key` has been explicitly set.
@@ -117,14 +111,14 @@ public:
      * @return `true` when `set()` was called for `key`.
      * @throws std::invalid_argument if the key is unknown.
      */
-    bool has(const std::string& key) const;
+    [[nodiscard]] bool has(const std::string& key) const;
 
     /**
      * @brief The names of all settable options, sorted.
      *
      * @return A copy of the sorted option names.
      */
-    std::vector<std::string> keys() const;
+    [[nodiscard]] std::vector<std::string> keys() const;
 
     /**
      * @brief Removes `key` so the option reverts to its default.
@@ -143,7 +137,7 @@ public:
      *
      * @return A copy of the `{name: default_value}` map.
      */
-    std::map<std::string, OptionValue> defaults() const;
+    [[nodiscard]] std::map<std::string, OptionValue> defaults() const;
 
 private:
     friend class Solver;
@@ -270,8 +264,4 @@ private:
     std::unique_ptr<Impl> impl_;
 };
 
-} // namespace qpoases
-
-} // namespace solvers
-
-} // namespace marinholab
+} // namespace marinholab::solvers::qpoases

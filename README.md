@@ -319,7 +319,7 @@ for a full description of each option.
 ## Building from source
 
 The package builds a C++ extension (via CMake + pybind11) and vendors
-[qpOASES](https://github.com/coin-or/qpOASES) and [pybind11](https://github.com/pybind/pybind11)
+[our fork of qpOASES](https://github.com/MarinhoLab/qpOASES) and [pybind11](https://github.com/pybind/pybind11)
 as git submodules.
 
 ```console

@@ -236,3 +236,17 @@ def test_string_and_number_give_the_same_solution():
         configuration.set("terminationTolerance", value)
         solutions.append(qpoases.Solver(configuration).solve_quadratic_program(H, f, A, b, None, None))
     assert np.array_equal(solutions[0], solutions[1])
+
+
+@pytest.mark.parametrize("columns", [1, 5])
+@pytest.mark.parametrize("name", ["A", "Aeq"])
+def test_wrong_number_of_columns_is_an_error(name, columns):
+    constraints = {"A": np.ones((2, 3)), "b": np.ones(2), "Aeq": np.ones((1, 3)), "beq": np.ones(1)}
+    constraints[name] = np.ones((constraints[name].shape[0], columns))
+    with pytest.raises(RuntimeError, match=f"{name} must have one column"):
+        qpoases.Solver().solve_quadratic_program(np.eye(3), -np.ones(3), **constraints)
+
+
+def test_empty_problem_is_an_error():
+    with pytest.raises(RuntimeError, match="must not be empty"):
+        qpoases.Solver().solve_quadratic_program(np.empty((0, 0)), np.empty(0), None, None, None, None)
