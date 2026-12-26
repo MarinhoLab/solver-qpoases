@@ -25,8 +25,8 @@ Description: C++ qpOASES active-set solver wrapper (marinholab)
  .
  It is built with CMake (with -O3) and exposes the CMake target
  marinholab::solvers::qpoases. The qpOASES dependency (MarinhoLab/qpOASES,
- a fork of coin-or/qpOASES) is vendored as a git submodule, built as a static archive and linked into this
- library, so it is not a dependency of anything linking against this package;
- only its headers are installed. The pybind11 Python extension is
- intentionally NOT part of this package; it is produced by `pip install .`
- from the same source tree.
+ a fork of coin-or/qpOASES) is vendored as a git submodule, built as a static
+ archive and linked into this library, so it is not a dependency of anything
+ linking against this package; only its headers are installed. The pybind11
+ Python extension is intentionally NOT part of this package; it is produced by
+ `pip install .` from the same source tree.
