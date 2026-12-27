@@ -170,6 +170,10 @@ Configuration lives in `pyrightconfig.json` (`pythonVersion` 3.9,
   (`terminationTolerance`, `epsNum`, `epsLITests`, ...) into 0 via
   `std::to_string`, and qpOASES then failed on well-posed QPs (errors 36/68);
   `test_tolerance_defaults_match_qpoases` checks them.
+- **`printLevel` is applied again before each use of a problem**
+  (`detail::use_print_level_of`). qpOASES keeps what is visible once for each
+  thread: a new problem resets it, and a new thread starts with everything
+  visible. Setting the options once was not enough with several solvers.
 - **Variable bounds are passed explicitly** as -INFTY/+INFTY arrays, never
   `NULL`: with `enableFarBounds` off, qpOASES' `hotstart()` dereferences them
   without a NULL check.
