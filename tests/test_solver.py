@@ -250,3 +250,48 @@ def test_wrong_number_of_columns_is_an_error(name, columns):
 def test_empty_problem_is_an_error():
     with pytest.raises(RuntimeError, match="must not be empty"):
         qpoases.Solver().solve_quadratic_program(np.empty((0, 0)), np.empty(0), None, None, None, None)
+
+
+# Each solver has its own printLevel, but qpOASES only has one for all solvers of a thread, which a new solver resets.
+_TWO_SOLVERS = """
+import threading
+import numpy as np
+from marinholab.solvers.qpoases import Configuration, Solver
+
+def solve(solver, limit):
+    try:
+        solver.solve_quadratic_program(np.eye(2), -np.ones(2), np.array([[1.0, 0.0]]), np.array([limit]),
+                                       np.array([[1.0, 0.0]]), np.array([0.0]))
+    except RuntimeError:
+        pass
+
+configuration = Configuration()
+if {level!r}:
+    configuration.set("printLevel", {level!r})
+first = Solver(configuration)
+solve(first, 1.0)
+second = Solver()
+solve(second, 1.0)
+solve(first, 2.0)
+thread = threading.Thread(target=solve, args=(first, 3.0))    # a new thread starts with everything visible
+thread.start()
+thread.join()
+{more}
+solve(first, -1.0)                                            # it has no solution
+"""
+
+
+def _output_of(level, more=""):
+    result = subprocess.run([sys.executable, "-c", _TWO_SOLVERS.format(level=level, more=more)],
+                            capture_output=True, text=True, check=True, timeout=60)
+    return result.stdout + result.stderr
+
+
+@pytest.mark.parametrize("more", ["", "Solver()", "third = Solver(); solve(third, 1.0)"])
+def test_stays_quiet_with_several_solvers(more):
+    assert _output_of("", more) == ""
+
+
+def test_still_prints_if_asked_to():
+    assert "ERROR" in _output_of("PL_LOW")
+    assert "INFO" in _output_of("PL_HIGH")

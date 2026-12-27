@@ -519,6 +519,17 @@ inline void evaluate_problem_return_value(returnValue problem_return_value)
     }
 }
 
+/**
+ * Makes qpOASES print as much as this problem's `printLevel` says. qpOASES keeps
+ * what is visible once for each thread and not for each problem: constructing a
+ * problem resets it, and in a new thread everything is visible. So this has to
+ * be called before each use of a problem.
+ */
+void use_print_level_of(qpOASES::SQProblem& problem)
+{
+    problem.setPrintLevel(problem.getPrintLevel());
+}
+
 } // namespace detail
 
 Eigen::VectorXd Solver::solve_quadratic_program(const Eigen::MatrixXd& H, const Eigen::VectorXd& f, const Eigen::MatrixXd& A, const Eigen::VectorXd& b, const Eigen::MatrixXd& Aeq, const Eigen::VectorXd& beq)
@@ -619,6 +630,7 @@ Eigen::VectorXd Solver::solve_quadratic_program(const Eigen::MatrixXd& H, const 
            || problem.getNC() != INEQUALITY_CONSTRAINT_SIZE + EQUALITY_CONSTRAINT_SIZE))
         impl_->qpoases_solve_first_time_ = true;
 
+    detail::use_print_level_of(problem);
     if(impl_->qpoases_solve_first_time_)
     {
         problem = qpOASES::SQProblem(PROBLEM_SIZE, INEQUALITY_CONSTRAINT_SIZE + EQUALITY_CONSTRAINT_SIZE, detail::hessian_type_from(configuration));
@@ -657,6 +669,7 @@ Eigen::VectorXd Solver::get_active_set()
     if(NC == 0)
         return Eigen::VectorXd(0);
 
+    detail::use_print_level_of(impl_->qpoases_problem_);
     std::vector<double> active_set_std(NC, 0.0);
     detail::evaluate_problem_return_value(impl_->qpoases_problem_.getWorkingSetConstraints(active_set_std.data()));
 
